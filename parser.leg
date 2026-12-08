@@ -439,16 +439,27 @@ Emph = < EmphMatch >
 
 EmphMatch =	&{ !ext(EXT_NO_EMPH) } (EmphStar | EmphUl)
 
+# Whitespace inside an emphasis span: it may wrap onto the next line, but
+# never past a blank line, which ends the paragraph.
+EmphSpace = ( Spacechar | !(Newline BlankLine) Newline )+
+
+# As in Markdown.pl, a closing delimiter must follow text, not whitespace.
+# PEG has no lookbehind, so whitespace is only consumed together with what
+# follows it: a nested span, literal delimiters (which, following whitespace,
+# can't close the span), or anything else that isn't a delimiter. A delimiter
+# that remains when the loop ends therefore always follows non-whitespace.
 EmphStar = '*' !Whitespace
 		(StrongMatch |
 		BracketedText |
-		(!'*' !BlankLine .) )+
+		EmphSpace (StrongMatch | '*'+ | !'*') |
+		(!'*' !Whitespace .) )+
 		'*'
 
 EmphUl = '_' !Whitespace
 		(StrongMatch |
 		BracketedText |
-		(!'_' !BlankLine .) )+
+		EmphSpace (StrongMatch | '_'+ | !'_') |
+		(!'_' !Whitespace .) )+
 		'_'
 
 Strong = < StrongMatch >
@@ -468,36 +479,38 @@ StrongMatch = &{ !ext(EXT_NO_STRONG) } (StrongStar | StrongUl)
 StrongStar = "**" !Whitespace
 		(EmphMatch |
 		BracketedText |
-		(!"**" !BlankLine .) )+
+		EmphSpace (EmphMatch | '*'+ | !'*') |
+		(!"**" !Whitespace .) )+
 		"**"
-		
+
 StrongUl = "__" !Whitespace
 		(EmphMatch |
 		BracketedText |
-		(!"__" !BlankLine .) )+
+		EmphSpace (EmphMatch | '_'+ | !'_') |
+		(!"__" !Whitespace .) )+
 		"__"
 
 StrongAndEmph = EmphAndStrongStar | EmphAndStrongUl
 
 EmphAndStrongStar = "*" &(PossibleEmphStrongStar)
 		a:StartList 
-		( !('*' !'*') b:InlineNoEmph { a = cons(b, a); })+
+		( !('*' !'*') !(EmphSpace '*' !'*') b:InlineNoEmph { a = cons(b, a); })+
 		<"*">
 		{
 			$$ = list(EMPH, a);
 		}
 
-PossibleEmphStrongStar = "**" (!'\n' !'*' .)+ "**" (!'\n' !'*' .)+ '*'
+PossibleEmphStrongStar = "**" (!(Newline BlankLine) !'*' .)+ "**" (!(Newline BlankLine) !'*' .)+ '*'
 
 EmphAndStrongUl = "_" &(PossibleEmphStrongUl)
 		a:StartList 
-		( !('_' !'_') b:InlineNoEmph { a = cons(b, a); })+
+		( !('_' !'_') !(EmphSpace '_' !'_') b:InlineNoEmph { a = cons(b, a); })+
 		<"_">
 		{
 			$$ = list(EMPH, a); 
 		}
 
-PossibleEmphStrongUl = "__" (!'\n' !'_' .)+ "__" (!'\n' !'_' .)+ '_'
+PossibleEmphStrongUl = "__" (!(Newline BlankLine) !'_' .)+ "__" (!(Newline BlankLine) !'_' .)+ '_'
 
 Link = ExplicitLink | ReferenceLink | AutoLink
 
