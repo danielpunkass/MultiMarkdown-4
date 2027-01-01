@@ -298,7 +298,7 @@ Inlines =	a:StartList ( !Endline Inline { a = cons($$, a); }
 Inline = #&{ check_timeout((parser_data *)G->data) }
 # TODO: the check_timeout function still slows us down -- do we still need it??
 		&{ ext(EXT_CRITIC) } CriticMarkup
-		| &{ !ext(EXT_COMPATIBILITY) } DollarMath
+		| &{ !ext(EXT_COMPATIBILITY) && !ext(EXT_NO_DOLLAR_MATH) } DollarMath
 		| Str
 		| &{ !ext(EXT_COMPATIBILITY) } MathSpan
 		| Endline
@@ -323,7 +323,7 @@ Inline = #&{ check_timeout((parser_data *)G->data) }
 InlineNoEmph = #&{ check_timeout((parser_data *)G->data) }
 # TODO: the check_timeout function still slows us down -- do we still need it??
 		&{ ext(EXT_CRITIC) } CriticMarkup
-		| &{ !ext(EXT_COMPATIBILITY) } DollarMath
+		| &{ !ext(EXT_COMPATIBILITY) && !ext(EXT_NO_DOLLAR_MATH) } DollarMath
 		| Str
 		| &{ !ext(EXT_COMPATIBILITY) } MathSpan
 		| Endline
